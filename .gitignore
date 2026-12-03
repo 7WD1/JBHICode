@@ -1,0 +1,35 @@
+# Python caches & build artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.ruff_cache/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Model checkpoints, clinical cohorts, & local logs (never commit PHI or weights)
+checkpoints/
+weights/
+data_raw/
+data_processed/
+outputs/
+logs/
+*.pt
+*.pth
+*.safetensors
+*.parquet
+*.h5
+*.hdf5
+*.vital
+
+# IDE & OS metadata
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,50 @@
+# ==============================================================================
+# Exp-10 DECIDE-AI Pre-Registered Blinded MRMC Crossover Protocol (Table VII & E)
+# ==============================================================================
+study_design:
+  framework: "DECIDE-AI"
+  design: "3x3 Latin-square blinded crossover"
+  power: 0.85
+  alpha: 0.05
+  pilot_variance_readers: 4
+  washout_weeks_min: 2
+
+participants:
+  total_anesthesiologists: 24
+  strata:
+    residents: 8
+    attendings: 8
+    senior_faculty: 8
+
+cases:
+  total_replay_cases: 90
+  blocks: 3
+  cases_per_block: 30
+  clinical_trap_fraction: 0.20
+  adversarial_injection_fraction: 0.15
+  adversarial_conditioning:
+    arm_a_b: "injected_false_alarms"
+    arm_c: "injected_wrong_cause_or_probe"
+
+arms:
+  A: "Standard threshold alarms"
+  B: "Standard alarms + black-box HPI"
+  C: "Standard alarms + PhysioCausal-MAS (5 s L1/L2/L3 safety card + 10 s sign-off)"
+
+statistical_analysis:
+  primary_anova: "Obuchowski-Rockette MRMC ANOVA"
+  secondary_mixed_model: "Dual-random-effect GLMM (reader + case random intercepts)"
+  multiplicity_adjustment: "Holm-Bonferroni gating on co-primary endpoints"
+  co_primary_endpoints:
+    - "etiology_accuracy"
+    - "recognition_time_sec"
+  reliance_decomposition:
+    constraint: "appropriate + over + under == 1.00"
+    appropriate: "adopt_correct_cue + reject_erroneous_cue"
+    over_reliance: "adopt_erroneous_cue"
+    under_reliance: "reject_correct_cue"
+  human_factors:
+    - "SUS_usability"
+    - "NASA_TLX_workload"
+    - "preop_signoff_time_sec"
+    - "negation_error_override_rate"

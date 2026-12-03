@@ -1,0 +1,223 @@
+# ==============================================================================
+# PhysioCausal-MAS Master Locked Configuration (Main Text Sec. III-V & App. B-C)
+# ==============================================================================
+experiment:
+  name: "physiocausal_mas_v1"
+  seeds: [42, 1337, 2024, 3407, 7]
+  bootstrap_resamples: 2000
+  multiple_imputation_m: 20
+  holm_bonferroni_alpha: 0.05
+  inner_split_firewall: true
+
+# ------------------------------------------------------------------------------
+# Layer 0: Signal Alignment, Fault Gates, Dual-Channel Encoders, System-1
+# ------------------------------------------------------------------------------
+layer0_sensing:
+  resample_hz: 125.0
+  history_window_sec: 120.0            # Delta = 120 s (Exp-2 plateau)
+  tick_hz: 1.0
+  clock_skew_window_sec: 60.0
+  clock_skew_max_sec: 15.0
+  bandpass_hz:
+    abp: [0.5, 25.0]
+    ecg: [0.5, 40.0]
+    ppg: [0.5, 8.0]
+  fault_gates:
+    theta_art: 0.70                    # G_art(t) >= 0.70 suppresses etiology alerts
+    theta_line: 0.70                   # G_line(t) >= 0.70 preserves MAP, raises line alert
+    fast_flush_ms: 500.0
+    gardner_zeta_overdamp: 1.0
+    gardner_zeta_underdamp: 0.2
+    gardner_fn_min_hz: 12.0            # Nominal healthy range: 15-20 Hz
+    target_detection_sec: 1.8
+  instability_triggers:
+    map_low_mmhg: 65.0
+    map_low_duration_sec: 60.0
+    map_rel_drop_frac: 0.20
+    theta_nee_slope: 0.02              # ug * kg^-1 * min^-2 (compensated occult shock)
+  channel_b_mamba:
+    num_encoders: 3                    # Hemodynamic, Neuro-PK/PD, Respiratory/RV streams
+    num_layers: 6
+    d_model: 256
+    d_state: 16
+    qformer_queries: 32
+    d_llm: 3584                        # Qwen2.5-7B-Instruct hidden dimension
+    modality_absent_token: "[MODALITY_ABSENT]"
+  system1_wake:
+    horizons_min: [1, 3, 5]
+    tau_risk_activate: 0.34            # Yields ~15% wake rate, 71% compute savings
+    tau_risk_deactivate: 0.22
+    deactivate_hold_sec: 2.0
+    max_latency_ms: 180.0
+
+# ------------------------------------------------------------------------------
+# Layer 1: Triple-Guardrail Context Compiler & Zero-Decode Multi-LoRA Heads
+# ------------------------------------------------------------------------------
+layer1_context_agents:
+  backbone:
+    model_id: "Qwen/Qwen2.5-7B-Instruct"
+    quantization: "nf4"                # 5.2 GB weights; peak total 9.4 GB (<9.5 GB cap)
+    paged_kv_cache_gb: 2.5
+    vram_cap_gb: 9.5
+    max_concurrent_ors: 12
+  lora:
+    num_agents: 4                      # A1 Hemodyn, A2 Neuro-PK/PD, A3 Resp/RV, A4 Context/ABG
+    rank: 16
+    alpha: 32
+    dropout: 0.05
+    target_modules: ["q_proj", "k_proj", "v_proj", "o_proj"]
+    decode_tokens_l1_l2: 0             # Zero autoregressive decoding for L1/L2
+    sgmv_batched_prefill: true
+  beta_head:
+    bottleneck_dims: [3584, 512, 256]
+    num_mechanisms: 9                  # |V_lat| = 9
+    evidence_cap: 10.0                 # E_cap = 10 -> u_min = 2 / 12 = 0.1667
+  guardrails:
+    immutable_phys_core_edges: 18      # Gate 1: E_phys-core
+    delphi_clin_mod_edges: 24          # Gate 1: E_clin-mod (>=85% consensus, 5 subspecialties)
+    require_span_id: true              # Gate 2
+    require_negation_scope: true       # Gate 2
+    require_dag_acyclicity: true       # Gate 2
+    preop_signoff_target_sec: 10.0     # Gate 3
+    zero_prep_fallback_mode: "Unverified_PreOp_Default_Mode"
+    async_intraop_max_tokens: 64
+
+# ------------------------------------------------------------------------------
+# Layer 2: Dual-Branch Lag Gate, Asymmetric Discounting, Adaptive-N_eff, UKF-ODE
+# ------------------------------------------------------------------------------
+layer2_causal_physics:
+  lag_gate:
+    map_severe_mmhg: 55.0
+    map_drop_frac: 0.25
+    lead_lag_margin_sec: 10.0
+    tau_0_sec: 5.0
+    deep_mac_thresh: 1.1
+    deep_bis_thresh: 40.0
+    deep_sustained_sec: 180.0
+    emg_mask_db: 45.0
+  ppv_soft_gate:
+    vt_center_ml_kg: 6.5
+    vt_scale: 0.5
+    cdyn_center: 30.0
+    cdyn_scale: 5.0
+    hr_rr_center: 3.6
+    hr_rr_scale: 0.4
+    eta_pneumo: 0.6
+    eta_rv: 0.8
+  discounting:
+    epsilon_0: 1.0e-6
+    lambda_min: 0.05
+    lambda_q: 2.0
+    delta_null: 2.0
+  neff_fusion:
+    ledoit_wolf_shrinkage_rho: 0.20
+    base_rate_clip: [1.0e-3, 0.999]
+    enforce_c5_exclusivity: true       # C5a and C5b mutually exclusive at decision readout
+  conservation:
+    window_sec: 30.0
+    epsilon_p_mmhg: 5.0
+    tau_res: 0.28                      # |eps_res| > 0.28 triggers async L3 refutation
+    gamma_conf: 0.25                   # Polarized conflict threshold
+    async_refutation_max_tokens: 80    # Non-blocking; p_c(t) remains invariant
+  ukf_ode:
+    dt_sec: 0.2
+    counterfactual_horizon_sec: 180.0
+    p_ref_mmhg: 10.0
+    tau_v: 180.0
+    tau_r: 45.0
+    tau_e: 60.0
+    tau_p: 20.0
+    c_p: 0.22
+    c_a: 0.45
+    gamma_ven: 0.18
+    gamma_vas: 0.35
+    gamma_dep: 0.22
+    gamma_v: 0.04
+    gamma_in: 0.05
+    state_floors:
+      v_tilde: 0.20
+      r_tilde: 0.25
+      e_tilde: 0.25
+      p_it_tilde: 0.00
+    ukf_alpha: 1.0e-3
+    ukf_beta: 2.0
+    ukf_kappa: 0.0
+    q_diag: [2.0e-3, 4.0e-3, 2.0e-3, 1.0e-3]
+    r_diag: [0.04, 0.05, 0.06, 0.03]
+    theta_id_trace: 0.35               # tr(Sigma^UKF) > 0.35 -> qualitative counterfactuals
+    abg_gain_bounds: [0.3, 1.0]
+    abg_ca_thresh_mmol: 0.90
+    abg_ph_thresh: 7.20
+    pra_fallback:
+      floor_mmhg: 4.0
+      intercept_mmhg: 6.0
+      peep_coeff: 0.35
+      driving_pressure_coeff: 0.15
+      insuff_coeff: 0.20
+
+# ------------------------------------------------------------------------------
+# Layer 3: Dual-Track Label-Free Conformal Gating, 3-Tier EIG, Verifier V=1
+# ------------------------------------------------------------------------------
+layer3_conformal_probing:
+  track_a_aci:
+    epoch_sec: 60.0
+    alpha_target: 0.10                 # Nominal 90% coverage
+    alpha_init: 0.10
+    gamma_aci: 0.01
+    horizons_min: [1, 3, 5]
+  track_b_weighted_cp:
+    alpha_target: 0.10
+    eta_traj: 0.04                     # mmHg^-1
+    lambda_u: 1.0
+    unlabeled_site_buffer_cases: 200
+    density_ratio_clip: [0.1, 10.0]
+    ess_min: 50.0                      # Fallback: Phase x SQI -> Phase -> Global
+    strata_hierarchy: ["phase_x_sqi", "phase", "global"]
+  eig_probing:
+    tier0_map_critical_mmhg: 50.0      # Enforces probe silence + Stanford Emergency Manual
+    tier2_abp_sqi_min: 0.80
+    tier2_lvef_min_pct: 30.0
+    tier2_spo2_min_pct: 92.0
+    tier2_pplat_max_cmh2o: 28.0
+    lambda_risk_bits: 2.0
+    lambda_time_bits: 0.05
+    time_norm_sec: 60.0
+    probes:
+      tier1:
+        surg_field: {risk: 0.00, time_sec: 5.0}
+        line_check: {risk: 0.00, time_sec: 10.0}
+        flush:      {risk: 0.00, time_sec: 15.0}
+      tier2:
+        eeot:       {risk: 0.10, time_sec: 15.0}
+        vt_chall:   {risk: 0.15, time_sec: 30.0}
+        mini_fluid: {risk: 0.25, time_sec: 60.0}
+  safety_card:
+    target_read_sec: 5.0
+    max_l2_landmarks: 3
+    strict_verifier_v1: true
+    non_prescriptive_only: true
+
+# ------------------------------------------------------------------------------
+# Offline Two-Stage Training (Frozen Online)
+# ------------------------------------------------------------------------------
+training:
+  stage1_edl:
+    beta_kl: 0.5
+    beta_cons: 0.3
+    beta_cal: 0.2
+    gamma_focal: 2.0
+    max_pos_weight: 20.0
+    learning_rate: 1.5e-4
+    weight_decay: 1.0e-2
+    batch_size: 32
+    epochs: 12
+    precision: "bf16"
+  stage2_grpo:
+    group_size: 8
+    kl_coeff: 0.04
+    learning_rate: 2.0e-5
+    reward_weights:
+      verifier_v1: 1.0
+      dag_and_scope: 1.0
+      premise_flip: 0.75
+      token_budget: 0.25

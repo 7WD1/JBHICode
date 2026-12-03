@@ -1,0 +1,24 @@
+# Core Scientific & Numerical Stack
+numpy>=1.26.0
+scipy>=1.12.0
+pandas>=2.2.0
+scikit-learn>=1.5.0
+statsmodels>=0.14.2
+pyyaml>=6.0.1
+
+# Deep Learning, 7B-NF4 Backbone, Multi-LoRA & Mamba Encoders
+torch>=2.3.0
+transformers>=4.45.0
+peft>=0.12.0
+bitsandbytes>=0.43.3
+accelerate>=0.34.0
+# Optional CUDA-accelerated State Space Models (falls back to pure-PyTorch SSM block on CPU/non-CUDA)
+# mamba-ssm>=2.2.2
+
+# Perioperative Clinical Data Interfaces (Public Cohorts)
+wfdb>=4.1.2
+vitaldb>=1.4.2
+
+# Testing & Code Quality
+pytest>=8.2.0
+ruff>=0.6.0

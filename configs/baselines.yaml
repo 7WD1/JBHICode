@@ -1,0 +1,81 @@
+# ==============================================================================
+# 12 Matched-Budget Baselines Across Five Families (Main Table III & Table SIII)
+# Equal hyperparameter search budget: 96 configurations x 5 seeds
+# ==============================================================================
+budget:
+  num_configs_per_trainable_method: 96
+  seeds: [42, 1337, 2024, 3407, 7]
+  integrated_gradients_steps_for_pure_classifiers: 16   # 48 forward equivalents for ERL
+
+baselines:
+  map_lt_72:
+    family: "Threshold"
+    params: "0"
+    requires_ig_for_erl: false
+    description: "MAP < 72 mmHg threshold alarm scaled by training-split class prevalences"
+
+  hpi_like_ensemble:
+    family: "Ensemble"
+    params: "1.2M"
+    requires_ig_for_erl: false
+    description: "Nine-class arterial waveform ensemble baseline"
+
+  mamba_transformer:
+    family: "Temporal"
+    params: "8.4M"
+    requires_ig_for_erl: true
+    description: "125 Hz waveform + landmark hybrid Mamba-Transformer classifier"
+
+  xmedfuse:
+    family: "Fusion"
+    params: "11.7M"
+    requires_ig_for_erl: true
+    description: "Multimodal medical waveform-tabular cross-attention fusion network"
+
+  tpf_bp:
+    family: "Time Foundation"
+    params: "9.8M"
+    requires_ig_for_erl: true
+    description: "Pretrained temporal physiological blood-pressure foundation encoder"
+
+  eeg_vlm:
+    family: "MLLM"
+    params: "8.1B"
+    requires_ig_for_erl: false
+    description: "Multimodal spectrogram-text vision-language clinical reasoner"
+
+  medtsllm:
+    family: "TS-LLM"
+    params: "7.6B"
+    requires_ig_for_erl: false
+    description: "Time-series patch-aligned medical large language model"
+
+  free_text_debate:
+    family: "MAS Debate"
+    params: "21.6B"
+    requires_ig_for_erl: false
+    description: "Multi-round free-text autoregressive clinical LLM multi-agent debate"
+
+  kgr_mas:
+    family: "KG-MAS"
+    params: "7.2B"
+    requires_ig_for_erl: false
+    description: "Single-pass static medical knowledge-graph LLM multi-agent system"
+
+  peer_review_mas:
+    family: "Peer-MAS"
+    params: "14.2B"
+    requires_ig_for_erl: false
+    description: "Two-stage peer-review medical multi-agent verification system"
+
+  no_llm_physio_dbn:
+    family: "PGM+XAI (Matched Control)"
+    params: "3.4M"
+    requires_ig_for_erl: false
+    description: "Static physiological Dynamic Bayesian Network + Mamba encoder + template XAI"
+
+  single_slm_oracle:
+    family: "Single SLM (Matched Control)"
+    params: "7.1B"
+    requires_ig_for_erl: false
+    description: "Homogeneous single 7B-NF4 SLM sharing exact backbone and compute budget"

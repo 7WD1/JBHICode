@@ -1,0 +1,34 @@
+cff-version: 1.2.0
+message: "If you use PhysioCausal-MAS or this repository in your research, please cite our paper."
+type: software
+title: "Treat the Cause, Not the Number: PhysioCausal-MAS for Hemodynamic Diagnosis"
+abstract: >-
+  Official reference implementation of PhysioCausal-MAS, a four-layer neuro-symbolic
+  multi-agent architecture for real-time perioperative hemodynamic diagnosis,
+  triple-guardrail clinical context compilation, executable causal-physical inference
+  with a four-state UKF-ODE solver, and dual-track label-free conformal active probing.
+version: 1.0.0
+date-released: "2026-12-03"
+license: MIT
+repository-code: "https://github.com/7WD1/JBHICode"
+keywords:
+  - anesthesiology decision support
+  - causal multi-agent systems
+  - conformal prediction
+  - hemodynamic instability
+  - neuro-symbolic AI
+  - small language models
+  - unscented Kalman filter
+authors:
+  - family-names: "Cai"
+    given-names: "Minmin"
+    email: "rmcaiminmin@nbu.edu.cn"
+    affiliation: "Department of Anesthesiology, The Affiliated People's Hospital of Ningbo University, Ningbo, Zhejiang, China"
+  - family-names: "Yu"
+    given-names: "Ye"
+    email: "yuye9985@163.com"
+    affiliation: "Department of Anesthesiology, The Affiliated People's Hospital of Ningbo University, Ningbo, Zhejiang, China"
+  - family-names: "Shi"
+    given-names: "Lei"
+    email: "392988319@qq.com"
+    affiliation: "Department of Anesthesiology, The Affiliated People's Hospital of Ningbo University, Ningbo, Zhejiang, China"

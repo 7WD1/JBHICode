@@ -1,0 +1,89 @@
+# ==============================================================================
+# Systematic Component Ablations & Sub-Ablations (Exp-7: Table VI & Table SVI)
+# ==============================================================================
+full:
+  description: "Full PhysioCausal-MAS"
+  overrides: {}
+
+A1_no_mamba_qformer:
+  description: "Remove Channel B 3x Mamba-Q-Former morphological prefixes"
+  overrides:
+    layer0_sensing.channel_b_mamba.enabled: false
+
+A2_no_dynamic_rewrite:
+  description: "Disable compile-time dynamic EHR/ABG context graph rewriting (static S_0)"
+  overrides:
+    layer1_context_agents.guardrails.dynamic_rewrite_enabled: false
+
+A3_direct_c_no_vlat:
+  description: "Collapse executable V_lat -> C bottleneck into direct endotype classification"
+  overrides:
+    layer2_causal_physics.executable_bottleneck_enabled: false
+
+A4_sym_disc_avg_fuse:
+  description: "Replace asymmetric discounting + Adaptive-N_eff with symmetric discounting + average fusion"
+  overrides:
+    layer2_causal_physics.discounting.asymmetric_enabled: false
+    layer2_causal_physics.neff_fusion.adaptive_neff_enabled: false
+
+A4a_sym_discount_only:
+  description: "Sub-ablation A4a: Symmetric discounting only (keep Adaptive-N_eff)"
+  overrides:
+    layer2_causal_physics.discounting.asymmetric_enabled: false
+
+A4b_avg_fusion_only:
+  description: "Sub-ablation A4b: Pure average fusion (sum pi = 1; keep asymmetric discounting)"
+  overrides:
+    layer2_causal_physics.neff_fusion.adaptive_neff_enabled: false
+
+A4c_dirichlet_exclusive:
+  description: "Sub-ablation A4c: Mutually exclusive Dirichlet head instead of independent multi-label Beta heads"
+  overrides:
+    layer1_context_agents.beta_head.mutually_exclusive_dirichlet: true
+
+A5_no_backpressure_cons:
+  description: "Remove right-atrial back-pressure (P_ra) and 30 s conservation residual eps_res"
+  overrides:
+    layer2_causal_physics.conservation.enabled: false
+    layer2_causal_physics.ukf_ode.use_backpressure_pra: false
+
+A6_unprotected_bis_edge:
+  description: "Main A6: Retain unprotected BIS -> AnesDepth edge without dual-branch lag gate"
+  overrides:
+    layer2_causal_physics.lag_gate.mode: "unprotected"
+
+A6a_static_contemporaneous_dag:
+  description: "Sub-ablation A6a: Remove all temporal edge dynamics (fully static contemporaneous DAG)"
+  overrides:
+    layer2_causal_physics.lag_gate.mode: "static_dag"
+
+A6b_hypoperf_branch_only:
+  description: "Sub-ablation A6b: Keep hypoperfusion branch (i) only without sustained-deep branch (ii)"
+  overrides:
+    layer2_causal_physics.lag_gate.mode: "branch_i_only"
+
+A7_autoreg_number_decode:
+  description: "Replace zero-decode Beta heads with autoregressive free-text numeric decoding"
+  overrides:
+    layer1_context_agents.lora.decode_tokens_l1_l2: 128
+
+A8_no_ukf_gate_dual_cp:
+  description: "Remove 4-state UKF-ODE, upstream fault gates, and dual-track label-free conformal gating"
+  overrides:
+    layer0_sensing.fault_gates.enabled: false
+    layer2_causal_physics.ukf_ode.enabled: false
+    layer3_conformal_probing.track_b_weighted_cp.use_density_ratio: false
+
+All_off:
+  description: "All eight modules removed and retrained end-to-end"
+  overrides:
+    layer0_sensing.channel_b_mamba.enabled: false
+    layer0_sensing.fault_gates.enabled: false
+    layer1_context_agents.guardrails.dynamic_rewrite_enabled: false
+    layer2_causal_physics.executable_bottleneck_enabled: false
+    layer2_causal_physics.discounting.asymmetric_enabled: false
+    layer2_causal_physics.neff_fusion.adaptive_neff_enabled: false
+    layer2_causal_physics.conservation.enabled: false
+    layer2_causal_physics.lag_gate.mode: "unprotected"
+    layer2_causal_physics.ukf_ode.enabled: false
+    layer3_conformal_probing.track_b_weighted_cp.use_density_ratio: false

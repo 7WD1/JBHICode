@@ -1,0 +1,97 @@
+# ==============================================================================
+# Four-Tier Multicenter Cohorts & Exclusion Cascades (Main Table II & Table SIII)
+# ==============================================================================
+cohorts:
+  vitaldb:
+    tier: "A1"
+    source: "SNUH, Korea"
+    screened_cases: 6388
+    eligible_cases: 4926
+    total_events: 18742
+    total_labels: 24187
+    test_labels: 3630
+    split_key: "subjectid"
+    splits: {train: 3448, val: 739, test: 739}
+    test_events: 2812
+    context_conflict_subset_events: 612
+    heldout_crisis_events: 42
+    sampling:
+      abp_ecg_ppg_hz: 500
+      eeg_hz: 128
+      tci_pumps: true
+    exclusions:
+      min_age_yr: 18
+      exclude_cardiac_bypass: true
+      min_valid_abp_min: 30
+      max_waveform_dropout_frac: 0.20
+    role: "Main SOTA, ablations, per-endotype, cases"
+
+  mimic_wf:
+    tier: "A1"
+    source: "BIDMC, USA (MIMIC-IV WF v0.1.0 + harmonized MIMIC-III WF Matched)"
+    screened_segments: 2861
+    eligible_patients: 1084
+    eligible_segments: 2307
+    total_events: 4182
+    split_key: "subject_id"
+    splits_segments: {train: 1615, val: 346, test: 346}
+    sampling:
+      waveform_hz_range: [62.5, 250]
+      abg_and_pressors: true
+      or_only_feeds: "[MODALITY_ABSENT]"
+    label_mapping:
+      icu_sedative_hypotension: "C1a"
+      high_peep_instability: "C4a"
+    role: "Zero-shot cross-continent external shift & +200-case site calibration"
+
+  mover:
+    tier: "A2"
+    source: "UC Irvine, USA (SIS + EPIC harmonized via Greco-Minto surfaces)"
+    screened_cases: 83468
+    eligible_cases: 41206
+    total_events: 96318
+    splits: {train: 28844, val: 6181, test: 6181}
+    sampling:
+      waveforms_present: false
+      high_res_trends_and_boluses: true
+    role: "Counterfactual UKF-ODE rollouts & waveform-absent shift"
+
+  inspire_deoverlapped:
+    tier: "B"
+    source: "SNUH, Korea (excluding 2016-2017 VitalDB overlap window)"
+    screened_records: 131000
+    monitored_eligible: 31744
+    eligible_cases: 27436
+    total_events: 58940
+    splits: {train: 19205, val: 4116, test: 4115}
+    excluded_years: [2016, 2017]
+    sampling:
+      noninvasive_trend_interval_min: 5
+    eval_schema: "4-dim macro-endotypes"
+    role: "Temporal & low-frequency noninvasive transfer"
+
+  prospective_shadow:
+    tier: "Shadow"
+    source: "3 Tertiary Hospitals (observational off-loop playback pilot)"
+    screened_cases: 366
+    eligible_cases: 342
+    total_events: 1046
+    training_exposure: 0
+    unlabeled_only: true
+    role: "Live infrastructure playback, latency & label-free gating verification"
+
+  twelve_chamber_sim:
+    tier: "In-Silico"
+    source: "Structurally mismatched 12-chamber pulsatile + PK/PD + BIS simulator"
+    eligible_cases: 2000
+    total_events: 4860
+    splits: {train: 1400, val: 300, test: 300}
+    rare_crisis_calibration_events: 600
+    role: "Structural mismatch avoidance (no inverse crime) & EIG probe oracle"
+
+  blind_expert_panel:
+    source: ">=3 blinded senior anesthesiologists (Dawid-Skene EM)"
+    adjudicated_events: 1500
+    total_ratings: 4500
+    fleiss_kappa_overall: 0.71
+    role: "Non-circular soft ground truth"
